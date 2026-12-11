@@ -24,7 +24,8 @@
   .results.open{display:block}
   .res{display:flex;gap:12px;padding:10px 12px;align-items:center;cursor:pointer;border-bottom:1px solid var(--line)}
   .res:last-child{border-bottom:0}
-  .res:hover,.res.sel{background:var(--panel2)}
+  .res:hover,.res.sel{background:rgba(229,164,59,.22);box-shadow:inset 4px 0 0 var(--accent)}
+  .res:hover .t,.res.sel .t{color:var(--accent2)}
   .res img,.res .noimg{width:42px;height:62px;object-fit:cover;border-radius:5px;background:var(--panel2);flex-shrink:0}
   .res .t{font-weight:600}
   .res .m{color:var(--muted);font-size:13px}
@@ -299,9 +300,21 @@ async function search(q, isId){
       <div><div class="t">${esc(x.title)}<span class="tag">${esc(x.kind)}</span></div>
       <div class="m">${esc(x.year)}${x.stars ? ' · '+esc(x.stars) : ''}</div></div>
     </div>`).join('');
-  resEl.querySelectorAll('.res').forEach(el => el.onclick = () => pick(lastResults[+el.dataset.i]));
+  resEl.querySelectorAll('.res').forEach(el => {
+    // Pick on press for mouse / air-mouse: a normal click lets the still-focused
+    // search box pop the on-screen keyboard back up first.
+    el.addEventListener('pointerdown', e => {
+      if(e.pointerType === 'touch') return;
+      e.preventDefault(); qEl.blur(); swallowClickUntil = Date.now() + 600; pick(lastResults[+el.dataset.i]);
+    });
+    el.addEventListener('mousedown', e => e.preventDefault()); // keep focus from bouncing back
+    el.onclick = () => { qEl.blur(); pick(lastResults[+el.dataset.i]); };
+  });
 }
 
+// After picking on press, ignore the click that follows, so it can't land on whatever is under the closed list.
+let swallowClickUntil = 0;
+document.addEventListener('click', e => { if(Date.now() < swallowClickUntil){ e.preventDefault(); e.stopPropagation(); swallowClickUntil = 0; } }, true);
 function pick(r){
   closeResults(); qEl.value = ''; qEl.blur();
   const existing = lib[r.id];
