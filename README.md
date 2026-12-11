@@ -1,4 +1,4 @@
-# Home Cinema
+# JIGRA-TV
 
 A personal streaming library with two catalogs: **Continue** (remembers where you left off) and **Watched**. Search IMDb, then play through the vidsrc.mov embed.
 
@@ -10,9 +10,9 @@ Get the latest files from the [Releases page](../../releases/latest).
 
 | Platform | File | First launch |
 |---|---|---|
-| Windows | `HomeCinema-Setup-x.y.z.exe` | SmartScreen warns: click **More info → Run anyway** once. Updates install by themselves ("Restart & update"). |
-| Mac | `HomeCinema-x.y.z-mac.dmg` | Drag to Applications, open it, then **System Settings → Privacy & Security → Open Anyway** once. The app tells you when an update is out. |
-| Android / projector | `HomeCinema-x.y.z.apk` | Allow "install unknown apps" for the browser or file manager you open it with. The app offers updates itself. |
+| Windows | `JIGRA-TV-Setup-x.y.z.exe` | SmartScreen warns: click **More info → Run anyway** once. Updates install by themselves ("Restart & update"). |
+| Mac | `JIGRA-TV-x.y.z-mac.dmg` | Drag to Applications, open it, then **System Settings → Privacy & Security → Open Anyway** once. The app tells you when an update is out. |
+| Android / projector | `JIGRA-TV-x.y.z.apk` | Allow "install unknown apps" for the browser or file manager you open it with. The app offers updates itself. |
 
 ## Layout
 

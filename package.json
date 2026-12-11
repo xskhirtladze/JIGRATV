@@ -1,12 +1,12 @@
 {
-  "name": "home-cinema",
-  "productName": "Home Cinema",
+  "name": "jigra-tv",
+  "productName": "JIGRA-TV",
   "version": "1.0.0",
   "description": "Personal streaming library with Continue and Watched catalogs",
   "main": "desktop/main.js",
   "private": true,
   "license": "UNLICENSED",
-  "author": "Home Cinema",
+  "author": "JIGRA-TV",
   "repository": "github:xskhirtladze/JIGRATV",
   "scripts": {
     "start": "electron .",
@@ -23,8 +23,8 @@
     "electron-builder": "26.18.0"
   },
   "build": {
-    "appId": "com.homecinema.app",
-    "productName": "Home Cinema",
+    "appId": "com.jigratv.app",
+    "productName": "JIGRA-TV",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -50,14 +50,14 @@
           ]
         }
       ],
-      "artifactName": "HomeCinema-Setup-${version}.${ext}"
+      "artifactName": "JIGRA-TV-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "shortcutName": "Home Cinema"
+      "shortcutName": "JIGRA-TV"
     },
     "mac": {
       "target": [
@@ -70,13 +70,13 @@
       ],
       "category": "public.app-category.entertainment",
       "identity": null,
-      "artifactName": "HomeCinema-${version}-mac.${ext}"
+      "artifactName": "JIGRA-TV-${version}-mac.${ext}"
     },
     "linux": {
       "target": [
         "AppImage"
       ],
-      "artifactName": "HomeCinema-${version}.${ext}"
+      "artifactName": "JIGRA-TV-${version}.${ext}"
     }
   }
 }

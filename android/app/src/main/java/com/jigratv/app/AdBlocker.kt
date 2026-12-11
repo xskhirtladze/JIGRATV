@@ -1,4 +1,4 @@
-package com.homecinema.app
+package com.jigratv.app
 
 import android.content.Context
 import android.util.Log
@@ -30,11 +30,11 @@ object AdBlocker {
                     }
                 }
             } catch (e: Exception) {
-                Log.w("HomeCinema", "No ad blocklist bundled: ${e.message}")
+                Log.w("JigraTV", "No ad blocklist bundled: ${e.message}")
             }
             hosts = set
             ready = true
-            Log.i("HomeCinema", "Ad blocklist loaded: ${set.size} hosts")
+            Log.i("JigraTV", "Ad blocklist loaded: ${set.size} hosts")
         }.start()
     }
 

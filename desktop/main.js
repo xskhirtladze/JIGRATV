@@ -1,5 +1,5 @@
 'use strict';
-// Home Cinema desktop shell (Electron main process).
+// JIGRA-TV desktop shell (Electron main process).
 const { app, BrowserWindow, Menu, session, shell, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -64,7 +64,7 @@ function createWindow() {
     minWidth: 720,
     minHeight: 480,
     backgroundColor: '#0e0f13',
-    title: 'Home Cinema',
+    title: 'JIGRA-TV',
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
@@ -127,7 +127,7 @@ function setupWindowsUpdater() {
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.on('update-downloaded', (info) => {
     notifyUpdate({
-      message: `Home Cinema ${info.version} is ready to install.`,
+      message: `JIGRA-TV ${info.version} is ready to install.`,
       action: 'restart',
       actionLabel: 'Restart & update',
     });
@@ -140,7 +140,7 @@ function setupWindowsUpdater() {
 async function checkGitHubRelease() {
   const repo = repoName();
   const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
-    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'HomeCinema-App' },
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'JIGRA-TV-App' },
   });
   if (!res.ok) return;
   const rel = await res.json();
@@ -148,7 +148,7 @@ async function checkGitHubRelease() {
   if (!latest || compareVersions(latest, app.getVersion()) <= 0) return;
   updateUrl = rel.html_url || `https://github.com/${repo}/releases/latest`;
   notifyUpdate({
-    message: `Home Cinema ${String(latest).replace(/^v/, '')} is available.`,
+    message: `JIGRA-TV ${String(latest).replace(/^v/, '')} is available.`,
     action: 'download',
     actionLabel: 'Download',
   });

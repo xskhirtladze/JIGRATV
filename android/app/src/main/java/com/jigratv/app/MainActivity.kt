@@ -1,4 +1,4 @@
-package com.homecinema.app
+package com.jigratv.app
 
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -64,7 +64,7 @@ class MainActivity : Activity() {
             loadWithOverviewMode = true
         }
         webView.setBackgroundColor(Color.parseColor("#0e0f13"))
-        webView.addJavascriptInterface(Bridge(), "HomeCinemaAndroid")
+        webView.addJavascriptInterface(Bridge(), "JigraTVAndroid")
 
         webView.webViewClient = object : WebViewClient() {
             private val empty = ByteArray(0)

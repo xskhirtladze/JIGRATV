@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Home Cinema</title>
+<title>JIGRA-TV</title>
 <style>
   :root{
     --bg:#0e0f13; --panel:#171920; --panel2:#1f222b; --line:#2a2e39;
@@ -84,7 +84,7 @@
 
 <header>
   <div class="bar">
-    <div class="logo">HOME<span>CINEMA</span></div>
+    <div class="logo">JIGRA-<span>TV</span></div>
     <div class="search">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" autocomplete="off" placeholder="Search IMDb, or paste an IMDb link / tt-ID…">
@@ -456,7 +456,7 @@ window.addEventListener('message', ev => {
 $('#exportBtn').onclick = () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(lib,null,2)],{type:'application/json'}));
-  a.download = `home-cinema-backup-${new Date().toISOString().slice(0,10)}.json`; a.click();
+  a.download = `jigra-tv-backup-${new Date().toISOString().slice(0,10)}.json`; a.click();
 };
 $('#importBtn').onclick = () => $('#importFile').click();
 $('#importFile').onchange = async e => {

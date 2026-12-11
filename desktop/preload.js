@@ -1,5 +1,5 @@
 'use strict';
-// Exposes window.homeCinema to the shared web app (app/index.html).
+// Exposes window.jigraTV to the shared web app (app/index.html).
 const { contextBridge, ipcRenderer } = require('electron');
 
 const info = ipcRenderer.sendSync('hc:info') || {};
@@ -11,7 +11,7 @@ ipcRenderer.on('hc:update', (_e, update) => {
   listeners.forEach(cb => { try { cb(update); } catch (_) {} });
 });
 
-contextBridge.exposeInMainWorld('homeCinema', {
+contextBridge.exposeInMainWorld('jigraTV', {
   platform: info.platform || 'desktop',
   version: info.version || '',
   onUpdate(cb) {

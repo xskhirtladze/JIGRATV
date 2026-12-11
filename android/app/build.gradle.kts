@@ -10,11 +10,11 @@ val versionParts = appVersion.split("-")[0].split(".").map { it.toIntOrNull() ?:
 val computedVersionCode = versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]
 
 android {
-    namespace = "com.homecinema.app"
+    namespace = "com.jigratv.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.homecinema.app"
+        applicationId = "com.jigratv.app"
         minSdk = 21
         targetSdk = 35
         versionCode = maxOf(1, computedVersionCode)
@@ -57,7 +57,7 @@ android {
     applicationVariants.all {
         outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "HomeCinema-$appVersion.apk"
+                "JIGRA-TV-$appVersion.apk"
         }
     }
 }

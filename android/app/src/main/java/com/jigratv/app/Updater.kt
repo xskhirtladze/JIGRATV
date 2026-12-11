@@ -1,4 +1,4 @@
-package com.homecinema.app
+package com.jigratv.app
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -36,7 +36,7 @@ class Updater(private val activity: Activity) {
                 val url = apkUrl ?: return@Thread
                 main.post { askToUpdate(tag, url) }
             } catch (e: Exception) {
-                Log.w("HomeCinema", "Update check failed: ${e.message}")
+                Log.w("JigraTV", "Update check failed: ${e.message}")
             }
         }.start()
     }
@@ -45,7 +45,7 @@ class Updater(private val activity: Activity) {
         if (activity.isFinishing) return
         AlertDialog.Builder(activity)
             .setTitle("Update available")
-            .setMessage("Home Cinema $version is available. Download and install it now?")
+            .setMessage("JIGRA-TV $version is available. Download and install it now?")
             .setPositiveButton("Update") { _, _ -> download(url) }
             .setNegativeButton("Later", null)
             .show()
@@ -62,7 +62,7 @@ class Updater(private val activity: Activity) {
                 val dir = if (Build.VERSION.SDK_INT >= 24) File(activity.cacheDir, "updates")
                           else File(activity.getExternalFilesDir(null), "updates")
                 dir.mkdirs()
-                val out = File(dir, "HomeCinema-update.apk")
+                val out = File(dir, "JIGRA-TV-update.apk")
                 val conn = open(url)
                 val total = conn.contentLength
                 conn.inputStream.use { input ->
@@ -86,7 +86,7 @@ class Updater(private val activity: Activity) {
                 if (Build.VERSION.SDK_INT < 24) out.setReadable(true, false)
                 main.post { progress.dismiss(); install(out) }
             } catch (e: Exception) {
-                Log.w("HomeCinema", "Update download failed", e)
+                Log.w("JigraTV", "Update download failed", e)
                 main.post {
                     progress.dismiss()
                     Toast.makeText(activity, "Update download failed", Toast.LENGTH_LONG).show()
@@ -106,7 +106,7 @@ class Updater(private val activity: Activity) {
     private fun install(apk: File) {
         if (Build.VERSION.SDK_INT >= 26 && !activity.packageManager.canRequestPackageInstalls()) {
             pendingApk = apk
-            Toast.makeText(activity, "Allow Home Cinema to install apps, then go back", Toast.LENGTH_LONG).show()
+            Toast.makeText(activity, "Allow JIGRA-TV to install apps, then go back", Toast.LENGTH_LONG).show()
             try {
                 activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:${activity.packageName}")))
@@ -138,7 +138,7 @@ class Updater(private val activity: Activity) {
             c.instanceFollowRedirects = false
             c.connectTimeout = 15000
             c.readTimeout = 30000
-            c.setRequestProperty("User-Agent", "HomeCinema-Android")
+            c.setRequestProperty("User-Agent", "JIGRA-TV-Android")
             c.setRequestProperty("Accept", "application/vnd.github+json, application/octet-stream")
             val code = c.responseCode
             if (code in 300..399) {

@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "HomeCinema"
+rootProject.name = "JigraTV"
 include(":app")

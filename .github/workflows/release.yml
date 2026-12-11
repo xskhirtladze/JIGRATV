@@ -123,7 +123,7 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
-          name: Home Cinema ${{ github.ref_name }}
+          name: JIGRA-TV ${{ github.ref_name }}
           generate_release_notes: true
           files: |
             out/*.exe
