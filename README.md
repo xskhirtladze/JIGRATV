@@ -32,6 +32,8 @@ android/                       Kotlin WebView app (Gradle)
 2. Push a tag: `git tag v1.0.1 && git push origin v1.0.1`.
 3. GitHub Actions builds Windows, Mac and Android, then attaches everything to a release for that tag.
 
+Tags must look exactly like `v1.2.3` (dots, no commas). Branch pushes only build Windows and Android as a check.
+
 The version comes from the tag. Android's versionCode is `major*10000 + minor*100 + patch`.
 
 ## Develop
