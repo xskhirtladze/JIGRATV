@@ -50,7 +50,10 @@
       var r = el.getBoundingClientRect();
       var big = r.width * r.height > vw * vh * 0.5;
       var text = (el.innerText || '').slice(0, 400);
-      var isAdText = text && text.length < 400 && AD_TEXT.test(text);
+      // never touch the player's own controls / menus (many buttons, or player wording)
+      var controls = el.querySelectorAll('button,[role="button"],svg').length > 2 ||
+        /\b(settings|quality|speed|subtitles?|captions?|server|audio|fullscreen|full screen)\b/i.test(text);
+      var isAdText = text && text.length < 400 && AD_TEXT.test(text) && !controls;
       // full-screen transparent link laid over the video (pop-ups are already
       // neutered by the window.open override, so only plain links need removing)
       var trap = big && z >= 100 && el.tagName === 'A' && !text.trim() && !el.querySelector('button,input,svg,img,canvas');

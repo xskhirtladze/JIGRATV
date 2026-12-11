@@ -62,6 +62,10 @@
   /* Player */
   .player{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:#000;display:none;flex-direction:column}
   .player.open{display:flex}
+  .player.full .ptop{display:none}
+  #exitFull{display:none;position:absolute;top:10px;right:10px;z-index:60;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px;opacity:.35}
+  #exitFull:hover,#exitFull:focus{opacity:1}
+  .player.full #exitFull{display:block}
   .ptop{display:flex;align-items:center;gap:14px;padding:10px 16px;background:#0b0c0f;border-bottom:1px solid #1c1e25;flex-wrap:wrap}
   .ptop .back{background:none;border:0;color:var(--text);font-size:22px;padding:2px 8px}
   .ptitle{font-weight:700}
@@ -122,6 +126,7 @@ window.onerror = function(msg, src, line){
 <div class="player" id="player">
   <div class="ptop">
     <button class="back" id="closeP" title="Back (Esc)">←</button>
+    <button class="btn" id="fullP" title="Full screen">⛶ Full screen</button>
     <div>
       <div class="ptitle" id="pTitle"></div>
       <div class="psub" id="pSub"></div>
@@ -129,6 +134,7 @@ window.onerror = function(msg, src, line){
     <div class="pctl" id="pCtl"></div>
   </div>
   <div class="frame" id="frame"></div>
+  <button id="exitFull" title="Exit full screen">✕</button>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -351,6 +357,7 @@ async function openPlayer(it, isNew){
   cur = JSON.parse(JSON.stringify(it));
   pendingNew = !!isNew;
   if(cur.status === 'watched' && cur.type === 'movie'){ cur.time = 0; }
+  if(!$('#player').classList.contains('open')) pushEntry();
   $('#player').classList.add('open');
   document.body.style.overflow = 'hidden';
   if(!SHELL) window.onbeforeunload = blockRedirect; // in a plain browser: stop the player hijacking this tab (the apps block it outright)
@@ -453,15 +460,50 @@ function step(dir){
    any attempt to leave the page shows the browser's "Leave site?" box: press Cancel. */
 function blockRedirect(e){ e.preventDefault(); e.returnValue = ''; return ''; }
 
-function closePlayer(){
+/* App-level full screen: hides the player's top bar so the video fills the screen.
+   Works even when the player's own full-screen button doesn't (nested frames on Android).
+   Back (Android), Esc or the ✕ in the corner leave it. */
+function isFull(){ return $('#player').classList.contains('full'); }
+// History entries let Android's Back button leave full screen, then close the player,
+// instead of closing the whole app.
+let pushed = 0;
+function pushEntry(){ try { history.pushState({hc:1}, ''); pushed++; } catch(_e){} }
+function enterFull(){
+  if(isFull()) return;
+  $('#player').classList.add('full');
+  pushEntry();
+  const de = document.documentElement;
+  if(SHELL !== 'android' && de.requestFullscreen) de.requestFullscreen().catch(() => {});
+}
+function exitFull(fromHistory){
+  if(!isFull()) return;
+  $('#player').classList.remove('full');
+  if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  if(!fromHistory && pushed > 0){ pushed--; ignorePop++; history.back(); }
+}
+let ignorePop = 0;
+window.addEventListener('popstate', () => {
+  if(ignorePop > 0){ ignorePop--; return; }
+  if(pushed > 0) pushed--;
+  if(isFull()) exitFull(true);
+  else if(cur) closePlayer(true);
+});
+document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement && isFull() && SHELL !== 'android') exitFull(); });
+$('#fullP').onclick = enterFull;
+$('#exitFull').onclick = () => exitFull();
+
+function closePlayer(fromHistory){
+  $('#player').classList.remove('full');
+  if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  if(!fromHistory && pushed > 0){ ignorePop++; history.go(-pushed); pushed = 0; }
   window.onbeforeunload = null;
   $('#player').classList.remove('open');
   $('#frame').innerHTML = '';
   document.body.style.overflow = '';
   cur = null; render();
 }
-$('#closeP').onclick = closePlayer;
-document.addEventListener('keydown', e => { if(e.key==='Escape' && cur && document.activeElement.tagName!=='INPUT') closePlayer(); });
+$('#closeP').onclick = () => closePlayer();
+document.addEventListener('keydown', e => { if(e.key==='Escape' && cur && document.activeElement.tagName!=='INPUT'){ if(isFull()) exitFull(); else closePlayer(); } });
 
 /* ---------- automatic progress, if the player reports it ----------
    vidsrc-style players often postMessage time updates. We accept any message
