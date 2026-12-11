@@ -35,7 +35,7 @@
 
   // 4. Remove floating overlays that advertise VPNs, apps or installs, and invisible
   //    link overlays laid over the video. Leaves anything that contains the video.
-  var AD_TEXT = /\b(vpn|apk|install|download (the )?app|get the app|allow notifications|you (have )?won|casino|bet now)\b/i;
+  var AD_TEXT = /\b(vpn|apks?|install|download|update now|android|google play|play store|get the app|click here|allow notifications|you (have )?won|casino|bet now|18\+)\b/i;
   function sweep() {
     if (!document.body) return;
     var all = document.body.querySelectorAll('div,section,aside,a,iframe');
@@ -54,7 +54,9 @@
       // full-screen transparent link laid over the video (pop-ups are already
       // neutered by the window.open override, so only plain links need removing)
       var trap = big && z >= 100 && el.tagName === 'A' && !text.trim() && !el.querySelector('button,input,svg,img,canvas');
-      if ((isAdText && z >= 10) || trap) {
+      // full-screen ad layer: big, on top, and its only way out is an outside link
+      var cover = big && z >= 1000 && el.tagName !== 'IFRAME' && !el.querySelector('iframe,button,input,[role="button"]') && !!el.querySelector('a[href^="http"]');
+      if ((isAdText && z >= 10) || trap || cover) {
         el.style.setProperty('display', 'none', 'important');
       }
     }

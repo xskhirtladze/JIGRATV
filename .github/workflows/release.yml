@@ -13,6 +13,9 @@ permissions:
 
 jobs:
   desktop:
+    # Windows and Mac builds are paused while work focuses on Android.
+    # Change `false` to `true` to build them again.
+    if: false
     strategy:
       fail-fast: false
       matrix:
@@ -121,7 +124,8 @@ jobs:
           path: android/app/build/outputs/apk/release/*.apk
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Runs when Android succeeded; desktop may be skipped (paused) or must have succeeded.
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.android.result == 'success' && (needs.desktop.result == 'success' || needs.desktop.result == 'skipped')
     needs: [desktop, android]
     runs-on: ubuntu-latest
     steps:
@@ -134,6 +138,7 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
+          fail_on_unmatched_files: false
           name: JIGRA-TV ${{ github.ref_name }}
           generate_release_notes: true
           files: |
