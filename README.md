@@ -29,7 +29,7 @@ android/                       Kotlin WebView app (Gradle)
 ## Releasing
 
 1. One-time: add the four `ANDROID_*` repository secrets (Settings → Secrets and variables → Actions).
-2. Push a tag: `git tag v1.0.1 && git push origin v1.0.1`.
+2. Bump "version" in package.json and push to main (or push a `v1.2.3` tag). A main push whose version has no tag yet publishes that version.
 3. GitHub Actions builds Windows, Mac and Android, then attaches everything to a release for that tag.
 
 Tags must look exactly like `v1.2.3` (dots, no commas). Branch pushes only build Windows and Android as a check.

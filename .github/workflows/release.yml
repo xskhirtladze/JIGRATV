@@ -3,8 +3,9 @@ name: Build and release
 on:
   push:
     tags: ['v*']
-    # Branch pushes build everything as a check and keep the files as workflow artifacts.
-    # Only a v* tag publishes a release.
+    # Other branches only build, as a check.
+    # A release is published by a v* tag, OR by a push to main whose package.json
+    # version has no tag yet (bump "version" in package.json to publish).
     branches: ['**']
   workflow_dispatch:
 
@@ -12,16 +13,39 @@ permissions:
   contents: write
 
 jobs:
+  meta:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+      publish: ${{ steps.v.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            V="${GITHUB_REF_NAME#v}"; PUBLISH=true
+          else
+            V="$(node -p "require('./package.json').version")"; PUBLISH=false
+            if [[ "$GITHUB_REF" == refs/heads/main ]] && [ -z "$(git ls-remote --tags origin "refs/tags/v$V")" ]; then PUBLISH=true; fi
+          fi
+          if ! [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "::error::Version '$V' must look like 1.2.3"; exit 1; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+          echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
+          echo "Version $V, publish=$PUBLISH"
+
   desktop:
     # Windows and Mac builds are paused while work focuses on Android.
     # Change `false` to `true` to build them again.
     if: false
+    needs: meta
     strategy:
       fail-fast: false
       matrix:
-        # Mac runners often queue for a while, so branch builds only check Windows.
-        # Release tags build both.
-        os: ${{ fromJSON(startsWith(github.ref, 'refs/tags/v') && '["windows-latest","macos-latest"]' || '["windows-latest"]') }}
+        # Mac runners often queue for a while, so check builds only do Windows.
+        # Releases build both.
+        os: ${{ fromJSON(needs.meta.outputs.publish == 'true' && '["windows-latest","macos-latest"]' || '["windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -34,9 +58,8 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Set version from tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
+      - name: Set version
+        run: npm version "${{ needs.meta.outputs.version }}" --no-git-tag-version --allow-same-version
 
       - name: Write build info
         run: |
@@ -62,6 +85,7 @@ jobs:
             dist/*.dmg
 
   android:
+    needs: meta
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -75,10 +99,10 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      - name: Version from tag
+      - name: Version
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="$(node -p "require('./package.json').version")"; fi
-          echo "APP_VERSION=$V" >> "$GITHUB_ENV"
+          echo "APP_VERSION=${{ needs.meta.outputs.version }}" >> "$GITHUB_ENV"
+          echo "PUBLISH=${{ needs.meta.outputs.publish }}" >> "$GITHUB_ENV"
 
       - name: Download ad blocklist
         run: |
@@ -99,7 +123,7 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
-            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            if [[ "$PUBLISH" == true ]]; then
               echo "::error::ANDROID_KEYSTORE_BASE64 secret is missing. Releases must be signed with the fixed key, or updates won't install."
               exit 1
             fi
@@ -125,8 +149,8 @@ jobs:
 
   release:
     # Runs when Android succeeded; desktop may be skipped (paused) or must have succeeded.
-    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.android.result == 'success' && (needs.desktop.result == 'success' || needs.desktop.result == 'skipped')
-    needs: [desktop, android]
+    if: always() && needs.meta.outputs.publish == 'true' && needs.android.result == 'success' && (needs.desktop.result == 'success' || needs.desktop.result == 'skipped')
+    needs: [meta, desktop, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -139,7 +163,9 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           fail_on_unmatched_files: false
-          name: JIGRA-TV ${{ github.ref_name }}
+          tag_name: ${{ needs.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: JIGRA-TV ${{ needs.meta.outputs.tag }}
           generate_release_notes: true
           files: |
             out/*.exe
