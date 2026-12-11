@@ -22,6 +22,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import java.io.ByteArrayInputStream
 
 class MainActivity : Activity() {
@@ -68,6 +70,7 @@ class MainActivity : Activity() {
         webView.setBackgroundColor(Color.parseColor("#0e0f13"))
         webView.addJavascriptInterface(Bridge(), "JigraTVAndroid")
         webView.setDownloadListener { _, _, _, _, _ -> } // ads sometimes push .apk downloads: ignore them
+        installAdShield()
 
         webView.webViewClient = object : WebViewClient() {
             private val empty = ByteArray(0)
@@ -126,6 +129,20 @@ class MainActivity : Activity() {
 
         updater = Updater(this)
         updater.checkInBackground()
+    }
+
+    /** Injects assets/adshield.js into every frame, the player's own frames included. */
+    private fun installAdShield() {
+        try {
+            if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                android.util.Log.i("JigraTV", "WebView too old for the in-player ad shield")
+                return
+            }
+            val js = assets.open("adshield.js").bufferedReader().use { it.readText() }
+            WebViewCompat.addDocumentStartJavaScript(webView, js, setOf("*"))
+        } catch (e: Exception) {
+            android.util.Log.w("JigraTV", "Ad shield not installed: ${e.message}")
+        }
     }
 
     @Suppress("DEPRECATION")
