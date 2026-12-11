@@ -82,6 +82,15 @@
   /* compat: older Android WebViews (no aspect-ratio / flex gap) */
   @supports not (aspect-ratio:2/3){ .poster{height:0;padding-top:150%} .poster img{position:absolute;top:0;left:0} }
 </style>
+<script>
+window.onerror = function(msg, src, line){
+  var b = document.getElementById('jsErr');
+  if(!b){ b = document.createElement('div'); b.id = 'jsErr';
+    b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#7a1d1d;color:#fff;font:13px sans-serif;padding:8px 12px';
+    (document.body || document.documentElement).appendChild(b); }
+  b.textContent = 'App error: ' + msg + (line ? ' (line ' + line + ')' : '') + ' | ' + navigator.userAgent;
+};
+</script>
 </head>
 <body>
 
@@ -90,7 +99,7 @@
     <div class="logo">JIGRA-<span>TV</span></div>
     <div class="search">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="q" autocomplete="off" placeholder="Search IMDb, or paste an IMDb link / tt-ID…">
+      <input id="q" type="text" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search IMDb, or paste an IMDb link / tt-ID…">
       <div class="results" id="results"></div>
     </div>
     <div class="tools">
@@ -134,8 +143,8 @@ const STORE_KEY = 'homecinema.library.v1';
 
 /* ---------- storage ---------- */
 let lib = {};
-try { lib = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { lib = {}; }
-const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(lib)); } catch {} };
+try { lib = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch(_e){ lib = {}; }
+const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(lib)); } catch(_e){} };
 
 /* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
@@ -206,16 +215,24 @@ function card(it){
 const qEl = $('#q'), resEl = $('#results');
 let searchTimer, lastResults = [], selIdx = -1;
 
-qEl.addEventListener('input', () => {
-  clearTimeout(searchTimer);
+let lastQ = '';
+function onQuery(force){
   const v = qEl.value.trim();
+  if(v === lastQ && !force) return; // same text (several events can fire per keystroke)
+  lastQ = v;
+  clearTimeout(searchTimer);
   if(!v){ closeResults(); return; }
   const tt = v.match(/tt\d{5,10}/);
   if(tt){ searchTimer = setTimeout(() => search(tt[0], true), 150); return; }
   if(v.length < 2) return;
   searchTimer = setTimeout(() => search(v), 280);
-});
+}
+// Some TV / projector keyboards don't send 'input' events, so listen to keyup and change too.
+qEl.addEventListener('input', () => onQuery());
+qEl.addEventListener('keyup', () => onQuery());
+qEl.addEventListener('change', () => onQuery());
 qEl.addEventListener('keydown', e => {
+  if(e.key === 'Enter' && !resEl.classList.contains('open')){ onQuery(true); e.preventDefault(); return; }
   if(!resEl.classList.contains('open')) return;
   if(e.key === 'ArrowDown'){ selIdx = Math.min(lastResults.length-1, selIdx+1); hl(); e.preventDefault(); }
   if(e.key === 'ArrowUp'){ selIdx = Math.max(0, selIdx-1); hl(); e.preventDefault(); }
@@ -249,7 +266,7 @@ async function imdbSuggest(q){
   if(!words.length) return {d:[]};
   const joined = words.join(''), under = words.join('_');
   const forms = [...new Set([joined, joined.slice(0,20), under, words.slice(0,-1).join('')].filter(f => f && f.length > 0))];
-  for(const f of forms){ try { return await jsonpOnce(f); } catch {} }
+  for(const f of forms){ try { return await jsonpOnce(f); } catch(_e){} }
   throw new Error('IMDb search unavailable');
 }
 
@@ -304,9 +321,9 @@ async function getEpisodes(imdb){
     const s = await (await fetch(`https://api.tvmaze.com/lookup/shows?imdb=${imdb}`)).json();
     const eps = await (await fetch(`https://api.tvmaze.com/shows/${s.id}/episodes`)).json();
     const seasons = {};
-    eps.forEach(e => { if(e.number == null) return; (seasons[e.season] ||= []).push({n:e.number, name:e.name}); });
+    eps.forEach(e => { if(e.number == null) return; (seasons[e.season] = seasons[e.season] || []).push({n:e.number, name:e.name}); });
     return epCache[imdb] = seasons;
-  }catch{ return epCache[imdb] = null; }
+  }catch(_e){ return epCache[imdb] = null; }
 }
 
 /* ---------- player ---------- */
@@ -441,7 +458,7 @@ window.addEventListener('message', ev => {
   const ifr = $('#frame iframe');
   if(!ifr || ev.source !== ifr.contentWindow) return;
   let d = ev.data;
-  if(typeof d === 'string'){ try{ d = JSON.parse(d); }catch{ return; } }
+  if(typeof d === 'string'){ try{ d = JSON.parse(d); }catch(_e){ return; } }
   if(!d || typeof d !== 'object') return;
   const p = d.data && typeof d.data === 'object' ? d.data : d;
   const t = +(p.currentTime != null ? p.currentTime : p.time != null ? p.time : p.position), dur = +(p.duration != null ? p.duration : p.total);
@@ -469,7 +486,7 @@ $('#importBtn').onclick = () => $('#importFile').click();
 $('#importFile').onchange = async e => {
   const f = e.target.files[0]; if(!f) return;
   try{ const data = JSON.parse(await f.text()); Object.assign(lib, data); save(); render(); toast('Library restored'); }
-  catch{ toast('That file is not a valid backup'); }
+  catch(_e){ toast('That file is not a valid backup'); }
   e.target.value = '';
 };
 

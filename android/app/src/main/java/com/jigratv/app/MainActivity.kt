@@ -11,6 +11,8 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -41,7 +43,7 @@ class MainActivity : Activity() {
 
         root = FrameLayout(this)
         root.setBackgroundColor(Color.BLACK)
-        webView = WebView(this)
+        webView = AppWebView(this)
         root.addView(webView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
         hideSystemUi()
@@ -170,5 +172,18 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun platform(): String = "android"
+    }
+}
+
+/**
+ * In landscape, Android keyboards normally switch to a full-screen text box that hides the
+ * page, so search results can't be seen while typing. These flags keep the page visible.
+ */
+class AppWebView(context: android.content.Context) : WebView(context) {
+    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
+        val ic = super.onCreateInputConnection(outAttrs)
+        outAttrs.imeOptions = outAttrs.imeOptions or
+            EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN
+        return ic
     }
 }
