@@ -1,0 +1,10 @@
+node_modules/
+dist/
+desktop/build-info.json
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/blocklist.txt
+*.jks
+*.keystore

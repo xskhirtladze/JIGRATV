@@ -1,0 +1,174 @@
+package com.homecinema.app
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Message
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import androidx.webkit.WebViewAssetLoader
+import java.io.ByteArrayInputStream
+
+class MainActivity : Activity() {
+    private lateinit var root: FrameLayout
+    private lateinit var webView: WebView
+    private lateinit var updater: Updater
+    private lateinit var chromeClient: WebChromeClient
+    private var customView: View? = null
+    private var customViewCallback: WebChromeClient.CustomViewCallback? = null
+
+    private val appHost = WebViewAssetLoader.DEFAULT_DOMAIN // appassets.androidplatform.net
+    private val startUrl = "https://$appHost/assets/index.html"
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        AdBlocker.load(applicationContext)
+
+        root = FrameLayout(this)
+        root.setBackgroundColor(Color.BLACK)
+        webView = WebView(this)
+        root.addView(webView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        setContentView(root)
+        hideSystemUi()
+
+        val assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+            setSupportMultipleWindows(true)          // so onCreateWindow can refuse pop-ups
+            javaScriptCanOpenWindowsAutomatically = false
+            allowFileAccess = false
+            allowContentAccess = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            useWideViewPort = true
+            loadWithOverviewMode = true
+        }
+        webView.setBackgroundColor(Color.parseColor("#0e0f13"))
+        webView.addJavascriptInterface(Bridge(), "HomeCinemaAndroid")
+
+        webView.webViewClient = object : WebViewClient() {
+            private val empty = ByteArray(0)
+
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                val url = request.url
+                if (url.host == appHost) return assetLoader.shouldInterceptRequest(url)
+                if (AdBlocker.isBlocked(url.host)) {
+                    return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(empty))
+                }
+                return null
+            }
+
+            // Block the player's attempts to send the whole app to an ad page.
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                if (!request.isForMainFrame) return false
+                return request.url.host != appHost
+            }
+
+            @Deprecated("Deprecated in Java")
+            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
+                return Uri.parse(url).host != appHost
+            }
+        }
+
+        chromeClient = object : WebChromeClient() {
+            override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean = false
+
+            override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+                if (customView != null) { callback.onCustomViewHidden(); return }
+                customView = view
+                customViewCallback = callback
+                root.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                webView.visibility = View.GONE
+                hideSystemUi()
+            }
+
+            override fun onHideCustomView() {
+                val v = customView ?: return
+                root.removeView(v)
+                customView = null
+                webView.visibility = View.VISIBLE
+                customViewCallback?.onCustomViewHidden()
+                customViewCallback = null
+                hideSystemUi()
+            }
+        }
+        webView.webChromeClient = chromeClient
+
+        if (savedInstanceState != null) webView.restoreState(savedInstanceState) else webView.loadUrl(startUrl)
+
+        updater = Updater(this)
+        updater.checkInBackground()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun hideSystemUi() {
+        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN
+            or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemUi()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        webView.onResume()
+        if (::updater.isInitialized) updater.resumePendingInstall()
+    }
+
+    override fun onPause() {
+        webView.onPause()
+        super.onPause()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        webView.saveState(outState)
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_BACK) {
+            if (customView != null) { chromeClient.onHideCustomView(); return true }
+            if (webView.canGoBack()) { webView.goBack(); return true }
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onDestroy() {
+        webView.destroy()
+        super.onDestroy()
+    }
+
+    inner class Bridge {
+        @JavascriptInterface
+        fun version(): String = BuildConfig.VERSION_NAME
+
+        @JavascriptInterface
+        fun platform(): String = "android"
+    }
+}

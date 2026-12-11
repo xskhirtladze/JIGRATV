@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Cinema</title>
+<style>
+  :root{
+    --bg:#0e0f13; --panel:#171920; --panel2:#1f222b; --line:#2a2e39;
+    --text:#ecedf1; --muted:#8b90a0; --accent:#e5a43b; --accent2:#f3c26f; --ok:#5fbf8a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  button{font:inherit;cursor:pointer}
+  header{position:sticky;top:0;z-index:20;background:rgba(14,15,19,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .bar{max-width:1280px;margin:0 auto;display:flex;gap:20px;align-items:center;padding:14px 24px}
+  .logo{font-weight:800;letter-spacing:.5px;font-size:19px;white-space:nowrap}
+  .logo span{color:var(--accent)}
+  .search{position:relative;flex:1;max-width:620px}
+  .search input{width:100%;padding:11px 16px 11px 40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:15px;outline:none}
+  .search input:focus{border-color:var(--accent)}
+  .search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);opacity:.5}
+  .results{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;max-height:70vh;overflow:auto;display:none;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+  .results.open{display:block}
+  .res{display:flex;gap:12px;padding:10px 12px;align-items:center;cursor:pointer;border-bottom:1px solid var(--line)}
+  .res:last-child{border-bottom:0}
+  .res:hover,.res.sel{background:var(--panel2)}
+  .res img,.res .noimg{width:42px;height:62px;object-fit:cover;border-radius:5px;background:var(--panel2);flex-shrink:0}
+  .res .t{font-weight:600}
+  .res .m{color:var(--muted);font-size:13px}
+  .res .tag{font-size:11px;padding:2px 7px;border-radius:20px;background:var(--panel2);color:var(--accent2);margin-left:6px}
+  .res-msg{padding:14px;color:var(--muted)}
+  .tools{display:flex;gap:8px}
+  .iconbtn{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:8px 11px;font-size:13px}
+  .iconbtn:hover{color:var(--text)}
+
+  main{max-width:1280px;margin:0 auto;padding:24px}
+  .tabs{display:flex;gap:6px;margin-bottom:22px}
+  .tab{background:none;border:0;color:var(--muted);padding:9px 16px;border-radius:9px;font-weight:600;font-size:16px}
+  .tab.active{background:var(--panel);color:var(--text)}
+  .tab .n{font-size:12px;color:var(--muted);margin-left:6px;font-weight:500}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:22px}
+  .card{position:relative;cursor:pointer}
+  .poster{position:relative;aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:var(--panel2);transition:transform .15s}
+  .card:hover .poster{transform:translateY(-3px)}
+  .poster img{width:100%;height:100%;object-fit:cover;display:block}
+  .poster .ph{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;color:var(--muted);font-weight:600}
+  .poster .play{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);opacity:0;transition:opacity .15s}
+  .card:hover .play{opacity:1}
+  .play div{width:54px;height:54px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center}
+  .badge{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.75);font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px}
+  .progress{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.18)}
+  .progress i{display:block;height:100%;background:var(--accent)}
+  .card .t{margin-top:9px;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .m{font-size:12.5px;color:var(--muted)}
+  .rm{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.75);color:#fff;opacity:0;font-size:15px;line-height:1}
+  .card:hover .rm{opacity:1}
+  .empty{color:var(--muted);text-align:center;padding:70px 20px;border:1px dashed var(--line);border-radius:14px}
+  .empty b{color:var(--text);display:block;font-size:17px;margin-bottom:6px}
+
+  /* Player */
+  .player{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:#000;display:none;flex-direction:column}
+  .player.open{display:flex}
+  .ptop{display:flex;align-items:center;gap:14px;padding:10px 16px;background:#0b0c0f;border-bottom:1px solid #1c1e25;flex-wrap:wrap}
+  .ptop .back{background:none;border:0;color:var(--text);font-size:22px;padding:2px 8px}
+  .ptitle{font-weight:700}
+  .psub{color:var(--muted);font-size:13px}
+  .pctl{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  select,.pctl input{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit;font-size:14px}
+  .pctl input{width:92px}
+  .btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:14px;font-weight:600}
+  .btn:hover{border-color:var(--muted)}
+  .btn.primary{background:var(--accent);color:#1a1205;border-color:var(--accent)}
+  .btn.ok{background:var(--ok);color:#06150c;border-color:var(--ok)}
+  .frame{flex:1;position:relative}
+  .frame iframe{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;border:0}
+  .hint{font-size:12.5px;color:var(--muted)}
+  #updBanner{position:fixed;right:20px;bottom:20px;z-index:98;display:flex;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--accent);padding:12px 14px;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5);max-width:520px}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;opacity:0;transition:.2s;z-index:99;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+  @media (max-width:640px){.bar{flex-wrap:wrap}.logo{width:100%}.grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px}}
+  /* compat: older Android WebViews (no aspect-ratio / flex gap) */
+  @supports not (aspect-ratio:2/3){ .poster{height:0;padding-top:150%} .poster img{position:absolute;top:0;left:0} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div class="logo">HOME<span>CINEMA</span></div>
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" autocomplete="off" placeholder="Search IMDb, or paste an IMDb link / tt-ID…">
+      <div class="results" id="results"></div>
+    </div>
+    <div class="tools">
+      <button class="iconbtn" id="exportBtn" title="Download a backup of your library">Backup</button>
+      <button class="iconbtn" id="importBtn" title="Restore from a backup file">Restore</button>
+      <input type="file" id="importFile" accept="application/json" hidden>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" data-tab="continue">Continue<span class="n" id="nC"></span></button>
+    <button class="tab" data-tab="watched">Watched<span class="n" id="nW"></span></button>
+  </div>
+  <div id="list"></div>
+</main>
+
+<div class="player" id="player">
+  <div class="ptop">
+    <button class="back" id="closeP" title="Back (Esc)">←</button>
+    <div>
+      <div class="ptitle" id="pTitle"></div>
+      <div class="psub" id="pSub"></div>
+    </div>
+    <div class="pctl" id="pCtl"></div>
+  </div>
+  <div class="frame" id="frame"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- where are we running? ----------
+   desktop app (Electron) exposes window.homeCinema; the Android app exposes window.HomeCinemaAndroid */
+const SHELL = window.homeCinema ? window.homeCinema.platform : (window.HomeCinemaAndroid ? 'android' : null);
+
+/* ---------- config ---------- */
+const EMBED = 'https://vidsrc.mov/embed';
+const STORE_KEY = 'homecinema.library.v1';
+
+/* ---------- storage ---------- */
+let lib = {};
+try { lib = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { lib = {}; }
+const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(lib)); } catch {} };
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const fmtT = s => { s = Math.floor(s||0); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return h ? `${h}:${pad(m)}:${pad(x)}` : `${m}:${pad(x)}`; };
+const parseT = str => { if(!str) return 0; const p = str.trim().split(':').map(Number); if(p.some(isNaN)) return 0; return p.reduce((a,v)=>a*60+v,0); };
+const smallImg = url => url ? url.replace(/\._V1_.*\.jpg$/, '._V1_QL75_UX380_.jpg') : '';
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2200); }
+
+/* ---------- catalog rendering ---------- */
+let tab = 'continue';
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+  tab = b.dataset.tab;
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === b));
+  render();
+});
+
+function render(){
+  const items = Object.values(lib);
+  const cont = items.filter(i => i.status === 'continue').sort((a,b)=>b.updatedAt-a.updatedAt);
+  const done = items.filter(i => i.status === 'watched').sort((a,b)=>b.updatedAt-a.updatedAt);
+  $('#nC').textContent = cont.length || '';
+  $('#nW').textContent = done.length || '';
+  const list = tab === 'continue' ? cont : done;
+  if(!list.length){
+    $('#list').innerHTML = tab === 'continue'
+      ? `<div class="empty"><b>Nothing in progress</b>Search for a movie or series above and press play. It'll show up here until you finish it.</div>`
+      : `<div class="empty"><b>No finished titles yet</b>When you finish a movie or series, it moves here.</div>`;
+    return;
+  }
+  $('#list').innerHTML = `<div class="grid">${list.map(card).join('')}</div>`;
+  $('#list').querySelectorAll('.card').forEach(el => {
+    el.onclick = e => {
+      if(e.target.closest('.rm')) return;
+      openPlayer(lib[el.dataset.id]);
+    };
+    el.querySelector('.rm').onclick = () => {
+      const it = lib[el.dataset.id];
+      if(confirm(`Remove "${it.title}" from your library?`)){ delete lib[it.id]; save(); render(); }
+    };
+  });
+}
+
+function card(it){
+  let badge = '', meta = it.year || '', pct = 0;
+  if(it.type === 'tv'){
+    badge = `S${pad(it.season||1)} · E${pad(it.episode||1)}`;
+    meta = it.status === 'watched' ? 'Series · finished' : `Series · up next S${it.season}E${it.episode}`;
+  } else if(it.time){
+    pct = it.duration ? Math.min(100, it.time/it.duration*100) : 0;
+    meta = it.status === 'watched' ? `Movie · ${it.year||''}` : `Movie · left at ${fmtT(it.time)}`;
+  } else meta = `Movie · ${it.year||''}`;
+  return `<div class="card" data-id="${esc(it.id)}">
+    <div class="poster">
+      ${it.poster ? `<img src="${esc(it.poster)}" loading="lazy" alt="">` : `<div class="ph">${esc(it.title)}</div>`}
+      ${badge && it.status==='continue' ? `<div class="badge">${badge}</div>` : ''}
+      <div class="play"><div><svg width="20" height="20" viewBox="0 0 24 24" fill="#1a1205"><path d="M7 4v16l13-8z"/></svg></div></div>
+      ${pct && it.status==='continue' ? `<div class="progress"><i style="width:${pct}%"></i></div>` : ''}
+    </div>
+    <button class="rm" title="Remove">×</button>
+    <div class="t">${esc(it.title)}</div>
+    <div class="m">${esc(meta)}</div>
+  </div>`;
+}
+
+/* ---------- search (IMDb) ---------- */
+const qEl = $('#q'), resEl = $('#results');
+let searchTimer, lastResults = [], selIdx = -1;
+
+qEl.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  const v = qEl.value.trim();
+  if(!v){ closeResults(); return; }
+  const tt = v.match(/tt\d{5,10}/);
+  if(tt){ searchTimer = setTimeout(() => search(tt[0], true), 150); return; }
+  if(v.length < 2) return;
+  searchTimer = setTimeout(() => search(v), 280);
+});
+qEl.addEventListener('keydown', e => {
+  if(!resEl.classList.contains('open')) return;
+  if(e.key === 'ArrowDown'){ selIdx = Math.min(lastResults.length-1, selIdx+1); hl(); e.preventDefault(); }
+  if(e.key === 'ArrowUp'){ selIdx = Math.max(0, selIdx-1); hl(); e.preventDefault(); }
+  if(e.key === 'Enter'){ const r = lastResults[selIdx < 0 ? 0 : selIdx]; if(r) pick(r); }
+  if(e.key === 'Escape') closeResults();
+});
+document.addEventListener('click', e => { if(!e.target.closest('.search')) closeResults(); });
+function hl(){ resEl.querySelectorAll('.res').forEach((el,i)=>el.classList.toggle('sel', i===selIdx)); }
+function closeResults(){ resEl.classList.remove('open'); selIdx = -1; }
+
+/* IMDb blocks fetch() from other sites (no CORS), so we load its suggestion
+   feed as a <script> (JSONP). The feed calls window["imdb$<query>"](data).
+   Spaceless queries ("thedarkknight") are the most reliable form. */
+let jsonpSeq = 0;
+function jsonpOnce(form){
+  return new Promise((resolve, reject) => {
+    const cb = 'imdb$' + form, my = ++jsonpSeq;
+    const s = document.createElement('script');
+    const done = (fn, v) => { clearTimeout(timer); s.remove(); if(window[cb] === handler) delete window[cb]; fn(v); };
+    const handler = d => done(resolve, d);
+    window[cb] = handler;
+    s.src = `https://sg.media-imdb.com/suggests/${form[0]}/${encodeURIComponent(form)}.json`;
+    s.onerror = () => done(reject, new Error('load'));
+    s.onload = () => setTimeout(() => { if(window[cb] === handler) done(reject, new Error('nocb')); }, 150);
+    const timer = setTimeout(() => done(reject, new Error('timeout')), 6000);
+    document.head.appendChild(s);
+  });
+}
+async function imdbSuggest(q){
+  const words = q.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').trim().split(/\s+/).filter(Boolean);
+  if(!words.length) return {d:[]};
+  const joined = words.join(''), under = words.join('_');
+  const forms = [...new Set([joined, joined.slice(0,20), under, words.slice(0,-1).join('')].filter(f => f && f.length > 0))];
+  for(const f of forms){ try { return await jsonpOnce(f); } catch {} }
+  throw new Error('IMDb search unavailable');
+}
+
+search.seq = 0;
+const TV_KINDS =['tvSeries','tvMiniSeries','tvShort','tvSpecial'];
+async function search(q, isId){
+  resEl.innerHTML = `<div class="res-msg">Searching…</div>`; resEl.classList.add('open');
+  const mySeq = ++search.seq;
+  try{
+    const j = await imdbSuggest(q);
+    if(mySeq !== search.seq) return; // a newer search started
+    lastResults = (j.d || [])
+      .filter(x => /^tt/.test(x.id) && (!x.qid || ['movie','tvMovie','video','tvSeries','tvMiniSeries','tvSpecial','short'].includes(x.qid)))
+      .map(x => ({
+        id: x.id, title: x.l, year: x.y || '', stars: x.s || '',
+        type: TV_KINDS.includes(x.qid) ? 'tv' : 'movie',
+        kind: x.q || (TV_KINDS.includes(x.qid) ? 'TV series' : 'Movie'),
+        poster: smallImg(x.i && (Array.isArray(x.i) ? x.i[0] : x.i.imageUrl))
+      }));
+    if(isId && !lastResults.some(x => x.id === q)) lastResults.unshift({id:q,title:q,year:'',stars:'',type:'movie',kind:'IMDb ID',poster:''});
+  }catch(err){
+    lastResults = isId ? [{id:q,title:q,year:'',stars:'',type:'movie',kind:'IMDb ID',poster:''}] : [];
+    if(!isId){ resEl.innerHTML = `<div class="res-msg">Couldn't reach IMDb search. Paste an IMDb link instead (e.g. imdb.com/title/tt0944947).</div>`; return; }
+  }
+  if(mySeq !== search.seq) return;
+  if(!lastResults.length){ resEl.innerHTML = `<div class="res-msg">No results.</div>`; return; }
+  resEl.innerHTML = lastResults.map((x,i) => `
+    <div class="res" data-i="${i}">
+      ${x.poster ? `<img src="${esc(x.poster)}" alt="">` : `<div class="noimg"></div>`}
+      <div><div class="t">${esc(x.title)}<span class="tag">${esc(x.kind)}</span></div>
+      <div class="m">${esc(x.year)}${x.stars ? ' · '+esc(x.stars) : ''}</div></div>
+    </div>`).join('');
+  resEl.querySelectorAll('.res').forEach(el => el.onclick = () => pick(lastResults[+el.dataset.i]));
+}
+
+function pick(r){
+  closeResults(); qEl.value = ''; qEl.blur();
+  const existing = lib[r.id];
+  if(existing){ openPlayer(existing); return; }
+  let type = r.type;
+  if(r.kind === 'IMDb ID') type = confirm('Is this a TV series? (OK = series, Cancel = movie)') ? 'tv' : 'movie';
+  const it = { id:r.id, type, title:r.title, year:r.year, poster:r.poster, status:'continue',
+               season: type==='tv'?1:undefined, episode: type==='tv'?1:undefined, time:0, duration:0, updatedAt:Date.now() };
+  openPlayer(it, true);
+}
+
+/* ---------- episodes (TVmaze, free, by IMDb id) ---------- */
+const epCache = {};
+async function getEpisodes(imdb){
+  if(epCache[imdb]) return epCache[imdb];
+  try{
+    const s = await (await fetch(`https://api.tvmaze.com/lookup/shows?imdb=${imdb}`)).json();
+    const eps = await (await fetch(`https://api.tvmaze.com/shows/${s.id}/episodes`)).json();
+    const seasons = {};
+    eps.forEach(e => { if(e.number == null) return; (seasons[e.season] ||= []).push({n:e.number, name:e.name}); });
+    return epCache[imdb] = seasons;
+  }catch{ return epCache[imdb] = null; }
+}
+
+/* ---------- player ---------- */
+let cur = null, pendingNew = false;
+
+function upsert(){
+  cur.updatedAt = Date.now();
+  lib[cur.id] = cur; save(); render();
+}
+
+async function openPlayer(it, isNew){
+  cur = JSON.parse(JSON.stringify(it));
+  pendingNew = !!isNew;
+  if(cur.status === 'watched' && cur.type === 'movie'){ cur.time = 0; }
+  $('#player').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  if(!SHELL) window.onbeforeunload = blockRedirect; // in a plain browser: stop the player hijacking this tab (the apps block it outright)
+  $('#pTitle').textContent = cur.title + (cur.year ? ` (${cur.year})` : '');
+  if(cur.type === 'tv'){
+    if(cur.status === 'watched'){ cur.status = 'continue'; }
+    $('#pCtl').innerHTML = `<span class="hint">Loading episodes…</span>`;
+    loadEpisode();
+    upsert(); // add to Continue as soon as you hit play
+    const id = cur.id;
+    const seasons = await getEpisodes(id);
+    if(!cur || cur.id !== id) return; // player was closed meanwhile
+    buildTvControls(seasons);
+  } else {
+    buildMovieControls();
+    loadMovie();
+    upsert();
+  }
+  pendingNew = false;
+}
+
+function loadMovie(){
+  $('#pSub').textContent = cur.time ? `Left off at ${fmtT(cur.time)}. Skip ahead to there in the player.` : 'Movie';
+  setFrame(`${EMBED}/movie/${cur.id}`);
+}
+function loadEpisode(){
+  $('#pSub').textContent = `Season ${cur.season}, Episode ${cur.episode}` + (cur.epName ? ` · ${cur.epName}` : '');
+  setFrame(`${EMBED}/tv/${cur.id}/${cur.season}/${cur.episode}`);
+}
+function setFrame(src){
+  $('#frame').innerHTML = `<iframe src="${src}" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="origin"></iframe>`;
+}
+
+function buildMovieControls(){
+  $('#pCtl').innerHTML = `
+    <span class="hint">Stopped at</span>
+    <input id="tIn" placeholder="1:02:30" value="${cur.time ? fmtT(cur.time) : ''}">
+    <button class="btn" id="tSave">Save spot</button>
+    <button class="btn ok" id="done">Finished ✓</button>`;
+  $('#tSave').onclick = () => { cur.time = parseT($('#tIn').value); upsert(); toast(cur.time ? `Saved: ${fmtT(cur.time)}` : 'Cleared'); };
+  $('#tIn').onkeydown = e => { if(e.key==='Enter') $('#tSave').click(); };
+  $('#done').onclick = () => { cur.status='watched'; cur.time=0; upsert(); toast('Moved to Watched'); closePlayer(); };
+}
+
+let seasonsData = null;
+function buildTvControls(seasons){
+  seasonsData = seasons;
+  const sNums = seasons ? Object.keys(seasons).map(Number).sort((a,b)=>a-b) : [];
+  const sOpts = sNums.length ? sNums : Array.from({length:Math.max(cur.season,10)},(_,i)=>i+1);
+  $('#pCtl').innerHTML = `
+    <button class="btn" id="prev" title="Previous episode">‹ Prev</button>
+    <select id="sSel">${sOpts.map(n=>`<option value="${n}" ${n==cur.season?'selected':''}>Season ${n}</option>`).join('')}</select>
+    <select id="eSel"></select>
+    <button class="btn primary" id="next" title="Next episode">Next ›</button>
+    <button class="btn ok" id="done" title="Mark the whole series as watched">Series done ✓</button>`;
+  fillEpsFor(cur.season);
+  $('#eSel').value = cur.episode;
+  cur.epName = epName(cur.season, cur.episode); $('#pSub').textContent = `Season ${cur.season}, Episode ${cur.episode}` + (cur.epName ? ` · ${cur.epName}` : '');
+  $('#sSel').onchange = () => { const s = +$('#sSel').value; fillEpsFor(s); goEp(s, +$('#eSel').options[0].value); };
+  $('#eSel').onchange = () => goEp(+$('#sSel').value, +$('#eSel').value);
+  $('#next').onclick = () => step(1);
+  $('#prev').onclick = () => step(-1);
+  $('#done').onclick = () => { cur.status='watched'; upsert(); toast('Moved to Watched'); closePlayer(); };
+}
+function epName(s,e){ const l = seasonsData && seasonsData[s]; const f = l && l.find(x=>x.n==e); return f ? f.name : ''; }
+function goEp(s,e){
+  cur.season=s; cur.episode=e; cur.epName=epName(s,e);
+  $('#sSel').value = s;
+  fillEpsFor(s);
+  $('#eSel').value = e;
+  upsert(); loadEpisode();
+}
+function fillEpsFor(s){
+  const eps = seasonsData && seasonsData[s] ? seasonsData[s] : Array.from({length:30},(_,i)=>({n:i+1,name:''}));
+  $('#eSel').innerHTML = eps.map(x=>`<option value="${x.n}">E${pad(x.n)}${x.name?' · '+esc(x.name).slice(0,40):''}</option>`).join('');
+}
+function step(dir){
+  const s = cur.season, e = cur.episode;
+  if(seasonsData){
+    const sNums = Object.keys(seasonsData).map(Number).sort((a,b)=>a-b);
+    const list = seasonsData[s] || [];
+    const idx = list.findIndex(x=>x.n===e);
+    if(dir>0){
+      if(idx >= 0 && idx < list.length-1) return goEp(s, list[idx+1].n);
+      const ns = sNums[sNums.indexOf(s)+1];
+      if(ns != null) return goEp(ns, seasonsData[ns][0].n);
+      cur.status='watched'; upsert(); toast('That was the last episode. Moved to Watched.'); return closePlayer();
+    } else {
+      if(idx > 0) return goEp(s, list[idx-1].n);
+      const ps = sNums[sNums.indexOf(s)-1];
+      if(ps != null){ const l = seasonsData[ps]; return goEp(ps, l[l.length-1].n); }
+    }
+  } else {
+    if(dir>0) return goEp(s, e+1);
+    if(e>1) return goEp(s, e-1);
+  }
+}
+
+/* Ad scripts in the player try to redirect this whole tab. While a video is open,
+   any attempt to leave the page shows the browser's "Leave site?" box: press Cancel. */
+function blockRedirect(e){ e.preventDefault(); e.returnValue = ''; return ''; }
+
+function closePlayer(){
+  window.onbeforeunload = null;
+  $('#player').classList.remove('open');
+  $('#frame').innerHTML = '';
+  document.body.style.overflow = '';
+  cur = null; render();
+}
+$('#closeP').onclick = closePlayer;
+document.addEventListener('keydown', e => { if(e.key==='Escape' && cur && document.activeElement.tagName!=='INPUT') closePlayer(); });
+
+/* ---------- automatic progress, if the player reports it ----------
+   vidsrc-style players often postMessage time updates. We accept any message
+   from the iframe that carries currentTime + duration, in common shapes. */
+window.addEventListener('message', ev => {
+  if(!cur) return;
+  const ifr = $('#frame iframe');
+  if(!ifr || ev.source !== ifr.contentWindow) return;
+  let d = ev.data;
+  if(typeof d === 'string'){ try{ d = JSON.parse(d); }catch{ return; } }
+  if(!d || typeof d !== 'object') return;
+  const p = d.data && typeof d.data === 'object' ? d.data : d;
+  const t = +(p.currentTime != null ? p.currentTime : p.time != null ? p.time : p.position), dur = +(p.duration != null ? p.duration : p.total);
+  if(!isFinite(t) || t <= 0) return;
+  const now = Date.now();
+  if(cur.type === 'movie'){
+    cur.time = t; if(isFinite(dur) && dur>0) cur.duration = dur;
+    if(now - (cur._lastSave||0) > 5000){
+      cur._lastSave = now; upsert();
+      const tIn = $('#tIn'); if(tIn && document.activeElement !== tIn) tIn.value = fmtT(t);
+    }
+    if(cur.duration && t/cur.duration > 0.95 && cur.status !== 'watched'){
+      cur.status = 'watched'; cur.time = 0; upsert(); toast('Finished. Moved to Watched.');
+    }
+  }
+});
+
+/* ---------- backup / restore ---------- */
+$('#exportBtn').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(lib,null,2)],{type:'application/json'}));
+  a.download = `home-cinema-backup-${new Date().toISOString().slice(0,10)}.json`; a.click();
+};
+$('#importBtn').onclick = () => $('#importFile').click();
+$('#importFile').onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try{ const data = JSON.parse(await f.text()); Object.assign(lib, data); save(); render(); toast('Library restored'); }
+  catch{ toast('That file is not a valid backup'); }
+  e.target.value = '';
+};
+
+/* ---------- update banner (desktop app) ---------- */
+function showUpdate(info){
+  let b = document.getElementById('updBanner');
+  if(!b){ b = document.createElement('div'); b.id = 'updBanner'; document.body.appendChild(b); }
+  b.innerHTML = `<span>${esc(info.message)}</span>` +
+    (info.action ? `<button class="btn primary" id="updGo">${esc(info.actionLabel || 'Update')}</button>` : '') +
+    `<button class="btn" id="updX">Later</button>`;
+  if(info.action) $('#updGo').onclick = () => { window.homeCinema.updateAction(info.action); b.remove(); };
+  $('#updX').onclick = () => b.remove();
+}
+if(window.homeCinema && window.homeCinema.onUpdate) window.homeCinema.onUpdate(showUpdate);
+
+if(SHELL === 'android'){ document.querySelector('.tools').style.display = 'none'; }
+if(SHELL){ const v = window.homeCinema ? window.homeCinema.version : (window.HomeCinemaAndroid.version ? window.HomeCinemaAndroid.version() : ''); if(v) document.querySelector('.logo').title = 'Version ' + v; }
+
+render();
+</script>
+</body>
+</html>

@@ -1,2 +1,46 @@
-# JIGRATV
-JIGRATV
+# Home Cinema
+
+A personal streaming library with two catalogs: **Continue** (remembers where you left off) and **Watched**. Search IMDb, then play through the vidsrc.mov embed.
+
+Runs as a plain web page (`index.html`), a desktop app (Windows, Mac) and an Android app (phones, TVs, projectors).
+
+## Install
+
+Get the latest files from the [Releases page](../../releases/latest).
+
+| Platform | File | First launch |
+|---|---|---|
+| Windows | `HomeCinema-Setup-x.y.z.exe` | SmartScreen warns: click **More info → Run anyway** once. Updates install by themselves ("Restart & update"). |
+| Mac | `HomeCinema-x.y.z-mac.dmg` | Drag to Applications, open it, then **System Settings → Privacy & Security → Open Anyway** once. The app tells you when an update is out. |
+| Android / projector | `HomeCinema-x.y.z.apk` | Allow "install unknown apps" for the browser or file manager you open it with. The app offers updates itself. |
+
+## Layout
+
+```
+app/index.html                 shared web UI (all platforms)
+index.html                     plain browser version
+desktop/                       Electron main process, preload, Mac ad-hoc signing hook
+package.json                   Electron + electron-builder config
+build/icon.png                 app icon
+android/                       Kotlin WebView app (Gradle)
+.github/workflows/release.yml  builds and publishes a release when a v* tag is pushed
+```
+
+## Releasing
+
+1. One-time: add the four `ANDROID_*` repository secrets (Settings → Secrets and variables → Actions).
+2. Push a tag: `git tag v1.0.1 && git push origin v1.0.1`.
+3. GitHub Actions builds Windows, Mac and Android, then attaches everything to a release for that tag.
+
+The version comes from the tag. Android's versionCode is `major*10000 + minor*100 + patch`.
+
+## Develop
+
+```
+npm install
+npm start
+```
+
+## Note
+
+vidsrc.mov streams video it doesn't hold the rights to. Whether using it is legal depends on where you live.
