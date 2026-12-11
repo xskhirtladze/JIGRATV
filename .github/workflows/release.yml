@@ -80,7 +80,16 @@ jobs:
       - name: Download ad blocklist
         run: |
           mkdir -p android/app/src/main/assets
-          curl -fsSL https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts -o android/app/src/main/assets/blocklist.txt
+          cd "$RUNNER_TEMP"
+          curl -fsSL https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts -o stevenblack.txt
+          curl -fsSL https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro-onlydomains.txt -o hagezi-pro.txt
+          curl -fsSL https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/popupads-onlydomains.txt -o hagezi-popupads.txt
+          # one lowercase domain per line, comments and duplicates removed
+          cat stevenblack.txt hagezi-pro.txt hagezi-popupads.txt \
+            | sed -e 's/#.*//' -e 's/^[0-9.:]*[[:space:]]\+//' -e 's/[[:space:]]//g' \
+            | tr 'A-Z' 'a-z' | grep '\.' | grep -vx '0\.0\.0\.0\|127\.0\.0\.1' | sort -u \
+            > "$GITHUB_WORKSPACE/android/app/src/main/assets/blocklist.txt"
+          wc -l "$GITHUB_WORKSPACE/android/app/src/main/assets/blocklist.txt"
 
       - name: Decode signing key
         env:

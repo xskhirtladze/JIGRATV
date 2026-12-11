@@ -67,6 +67,7 @@ class MainActivity : Activity() {
         }
         webView.setBackgroundColor(Color.parseColor("#0e0f13"))
         webView.addJavascriptInterface(Bridge(), "JigraTVAndroid")
+        webView.setDownloadListener { _, _, _, _, _ -> } // ads sometimes push .apk downloads: ignore them
 
         webView.webViewClient = object : WebViewClient() {
             private val empty = ByteArray(0)
@@ -81,9 +82,14 @@ class MainActivity : Activity() {
             }
 
             // Block the player's attempts to send the whole app to an ad page.
+            // Also refuse app links (intent:, market:, ...) from ads in any frame, and keep ad
+            // frames from navigating to blocked hosts.
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                if (!request.isForMainFrame) return false
-                return request.url.host != appHost
+                val url = request.url
+                val scheme = url.scheme?.lowercase()
+                if (scheme != "http" && scheme != "https" && scheme != "about" && scheme != "data" && scheme != "blob") return true
+                if (!request.isForMainFrame) return AdBlocker.isBlocked(url.host)
+                return url.host != appHost
             }
 
             @Deprecated("Deprecated in Java")
