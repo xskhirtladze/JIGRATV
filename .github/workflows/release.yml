@@ -76,7 +76,9 @@ jobs:
           echo "APP_VERSION=$V" >> "$GITHUB_ENV"
 
       - name: Download ad blocklist
-        run: curl -fsSL https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts -o android/app/src/main/assets/blocklist.txt
+        run: |
+          mkdir -p android/app/src/main/assets
+          curl -fsSL https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts -o android/app/src/main/assets/blocklist.txt
 
       - name: Decode signing key
         env:
