@@ -575,21 +575,51 @@ if(SHELL === 'android'){ document.querySelector('.tools').style.display = 'none'
 if(SHELL){ const v = window.jigraTV ? window.jigraTV.version : (window.JigraTVAndroid.version ? window.JigraTVAndroid.version() : ''); if(v) document.querySelector('.logo').title = 'Version ' + v; }
 
 /* ---------- remote control (D-pad) ---------- */
-function askConfirm(text, yesLabel){
+function askChoice(text, options){
+  // options: [{label, value, cls}], first one is selected. Back/Esc returns null.
   return new Promise(resolve => {
     const prev = document.activeElement;
     const box = document.createElement('div'); box.id = 'confirmBox';
-    box.innerHTML = `<div class="box"><p>${esc(text)}</p><button class="btn" id="cfNo">Keep</button><button class="btn primary" id="cfYes">${esc(yesLabel || 'OK')}</button></div>`;
+    box.innerHTML = `<div class="box"><p>${esc(text)}</p>${options.map((o,i) => `<button class="btn ${o.cls||''}" data-i="${i}">${esc(o.label)}</button>`).join('')}</div>`;
     document.body.appendChild(box);
-    const finish = ok => { box.remove(); if(prev && prev.focus) try { prev.focus(); } catch(_e){} resolve(ok); };
-    $('#cfNo').onclick = () => finish(false);
-    $('#cfYes').onclick = () => finish(true);
+    const btns = Array.prototype.slice.call(box.querySelectorAll('button'));
+    let done = false;
+    const finish = v => { if(done) return; done = true; box.remove(); if(prev && prev.focus && document.contains(prev)) try { prev.focus(); } catch(_e){} resolve(v); };
+    btns.forEach(b => b.onclick = () => finish(options[+b.dataset.i].value));
     box.addEventListener('keydown', e => {
-      if(e.key === 'ArrowLeft' || e.key === 'ArrowRight'){ (document.activeElement.id === 'cfNo' ? $('#cfYes') : $('#cfNo')).focus(); e.preventDefault(); e.stopPropagation(); }
-      if(e.key === 'Escape' || e.key === 'Backspace'){ finish(false); e.preventDefault(); e.stopPropagation(); }
-      if(e.key === 'Enter'){ finish(document.activeElement.id === 'cfYes'); e.preventDefault(); e.stopPropagation(); }
+      if(e.repeat){ e.preventDefault(); e.stopPropagation(); return; } // the OK still held from opening this menu
+      const i = btns.indexOf(document.activeElement);
+      if(e.key === 'ArrowLeft' || e.key === 'ArrowUp'){ btns[(i - 1 + btns.length) % btns.length].focus(); }
+      else if(e.key === 'ArrowRight' || e.key === 'ArrowDown'){ btns[(i + 1) % btns.length].focus(); }
+      else if(e.key === 'Escape' || e.key === 'Backspace'){ finish(null); }
+      else if(e.key === 'Enter'){ finish(i >= 0 ? options[i].value : null); }
+      else return;
+      e.preventDefault(); e.stopPropagation();
     });
-    $('#cfNo').focus(); // the safe choice is selected first
+    btns[0].focus();
+  });
+}
+function askConfirm(text, yesLabel){
+  return askChoice(text, [{label:'Keep', value:false}, {label:yesLabel || 'OK', value:true, cls:'primary'}]).then(v => v === true);
+}
+
+// Hold OK on a card: Open / Move to Watched (or Continue) / Remove
+function cardMenu(el){
+  const it = lib[el.dataset.id]; if(!it) return;
+  const toWatched = it.status !== 'watched';
+  askChoice(it.title, [
+    {label:'▶ Open', value:'open', cls:'primary'},
+    {label: toWatched ? '✓ Move to Watched' : '↺ Move to Continue', value:'move'},
+    {label:'✕ Remove', value:'remove'}
+  ]).then(v => {
+    if(v === 'open') openPlayer(it);
+    else if(v === 'move'){
+      it.status = toWatched ? 'watched' : 'continue';
+      if(toWatched && it.type === 'movie') it.time = 0;
+      it.updatedAt = Date.now(); save(); render();
+      toast(toWatched ? 'Moved to Watched' : 'Moved to Continue');
+    }
+    else if(v === 'remove') el.querySelector('.rm').click();
   });
 }
 
@@ -639,14 +669,15 @@ function focusEl(el){
 document.addEventListener('keydown', e => {
   if(e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
   if(cur && isFull()) return;
+  if($('#confirmBox')) return; // the dialog handles its own keys
   const a = document.activeElement, k = e.key;
   // OK on a search result opens it
   if(k === 'Enter' && a && a.classList.contains('res')){ a.click(); e.preventDefault(); return; }
-  // OK on a card: short press opens it, holding OK for a second offers to remove it
+  // OK on a card: short press opens it, holding OK for a second opens a menu
   if(k === 'Enter' && a && a.classList.contains('card')){
     e.preventDefault();
     if(!e.repeat){ okHold = {el:a, t:Date.now(), done:false}; return; }
-    if(okHold && okHold.el === a && !okHold.done && Date.now() - okHold.t > 800){ okHold.done = true; a.querySelector('.rm').click(); }
+    if(okHold && okHold.el === a && !okHold.done && Date.now() - okHold.t > 800){ okHold.done = true; cardMenu(a); }
     return;
   }
   if(k !== 'ArrowUp' && k !== 'ArrowDown' && k !== 'ArrowLeft' && k !== 'ArrowRight') return;

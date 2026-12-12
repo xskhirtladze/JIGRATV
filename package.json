@@ -1,7 +1,7 @@
 {
   "name": "jigra-tv",
   "productName": "JIGRA-TV",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Personal streaming library with Continue and Watched catalogs",
   "main": "desktop/main.js",
   "private": true,
