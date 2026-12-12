@@ -24,7 +24,7 @@
     '[id^="ad-"]', '[id^="ads-"]', '[id*="_ad_"]', '[class^="ad-"]', '[class*=" ad-"]',
     '[class*="adsbygoogle"]', '[id*="google_ads"]', '[class*="popunder"]', '[class*="pop-under"]',
     '[class*="banner-ad"]', '[class*="ad-banner"]', '[id*="banner_ad"]',
-    'iframe[src*="ads"]', 'iframe[src*="banner"]', 'iframe[src*="pop"]',
+    'iframe[src*="/ads/"]', 'iframe[src*="adserver"]', 'iframe[src*="popunder"]',
     'a[href*="/ads/"]', 'a[href$=".apk"]', 'a[href*="vpn"]', 'a[href*="install"]'
   ].join(',') + '{display:none!important;visibility:hidden!important}';
   function addCss() {

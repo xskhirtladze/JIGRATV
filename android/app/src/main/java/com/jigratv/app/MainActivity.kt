@@ -21,6 +21,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import androidx.webkit.ScriptHandler
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -31,6 +32,8 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var updater: Updater
     private lateinit var chromeClient: WebChromeClient
+    private var shieldHandler: ScriptHandler? = null
+    @Volatile private var strongBlocking = true
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
 
@@ -70,7 +73,8 @@ class MainActivity : Activity() {
         webView.setBackgroundColor(Color.parseColor("#0e0f13"))
         webView.addJavascriptInterface(Bridge(), "JigraTVAndroid")
         webView.setDownloadListener { _, _, _, _, _ -> } // ads sometimes push .apk downloads: ignore them
-        installAdShield()
+        strongBlocking = getSharedPreferences("settings", MODE_PRIVATE).getBoolean("strongBlocking", true)
+        if (strongBlocking) installAdShield()
 
         webView.webViewClient = object : WebViewClient() {
             private val empty = ByteArray(0)
@@ -91,7 +95,7 @@ class MainActivity : Activity() {
                 val url = request.url
                 val scheme = url.scheme?.lowercase()
                 if (scheme != "http" && scheme != "https" && scheme != "about" && scheme != "data" && scheme != "blob") return true
-                if (!request.isForMainFrame) return AdBlocker.isBlocked(url.host)
+                if (!request.isForMainFrame) return strongBlocking && AdBlocker.isBlocked(url.host)
                 return url.host != appHost
             }
 
@@ -139,7 +143,7 @@ class MainActivity : Activity() {
                 return
             }
             val js = assets.open("adshield.js").bufferedReader().use { it.readText() }
-            WebViewCompat.addDocumentStartJavaScript(webView, js, setOf("*"))
+            shieldHandler = WebViewCompat.addDocumentStartJavaScript(webView, js, setOf("*"))
         } catch (e: Exception) {
             android.util.Log.w("JigraTV", "Ad shield not installed: ${e.message}")
         }
@@ -195,6 +199,24 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun platform(): String = "android"
+
+        /** Strong blocking = in-player ad shield + blocking ad frames' navigation. */
+        @JavascriptInterface
+        fun adShield(): Boolean = strongBlocking
+
+        @JavascriptInterface
+        fun shieldSupported(): Boolean = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+
+        @JavascriptInterface
+        fun setAdShield(on: Boolean) {
+            strongBlocking = on
+            getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("strongBlocking", on).apply()
+            runOnUiThread {
+                shieldHandler?.remove()
+                shieldHandler = null
+                if (on) installAdShield()
+            }
+        }
     }
 }
 

@@ -142,6 +142,7 @@ window.onerror = function(msg, src, line){
   <div class="ptop">
     <button class="back" id="closeP" title="Back (Esc)">←</button>
     <button class="btn" id="fullP" title="Full screen">⛶ Full screen</button>
+    <button class="btn" id="shieldP" style="display:none" title="If a player button (server, subtitles) doesn't work, turn this off">Ad shield: on</button>
     <div>
       <div class="ptitle" id="pTitle"></div>
       <div class="psub" id="pSub"></div>
@@ -504,6 +505,20 @@ window.addEventListener('popstate', () => {
 });
 document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement && isFull() && SHELL !== 'android') exitFull(); });
 $('#fullP').onclick = enterFull;
+
+/* Android: switch the in-player ad shield off when it gets in the player's way
+   (e.g. a server or subtitle button not responding). Reloads the player. */
+const AND = window.JigraTVAndroid;
+if(AND && AND.setAdShield && AND.shieldSupported && AND.shieldSupported()){
+  const sb = $('#shieldP');
+  const label = () => { sb.textContent = 'Ad shield: ' + (AND.adShield() ? 'on' : 'off'); };
+  sb.style.display = ''; label();
+  sb.onclick = () => {
+    AND.setAdShield(!AND.adShield()); label();
+    const f = $('#frame iframe'); if(f){ const u = f.src; f.src = 'about:blank'; setTimeout(() => { f.src = u; }, 150); }
+    toast(AND.adShield() ? 'Ad shield on' : 'Ad shield off: player buttons should all work now');
+  };
+}
 $('#exitFull').onclick = () => exitFull();
 
 function closePlayer(fromHistory){
