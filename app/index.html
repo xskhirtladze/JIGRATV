@@ -126,7 +126,7 @@ window.onerror = function(msg, src, line){
     <div class="logo">JIGRA-<span>TV</span></div>
     <div class="search">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="q" type="text" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search IMDb, or paste an IMDb link / tt-ID…">
+      <input id="q" data-ok readonly type="text" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search IMDb, or paste an IMDb link / tt-ID…">
       <div class="results" id="results"></div>
     </div>
     <div class="tools">
@@ -181,6 +181,9 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = n => String(n).padStart(2,'0');
 const fmtT = s => { s = Math.floor(s||0); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return h ? `${h}:${pad(m)}:${pad(x)}` : `${m}:${pad(x)}`; };
+// minutes for the 'stopped at' box: "72" = 72 min; "1:12:00" still works
+const parseMin = str => { if(!str) return 0; str = String(str).trim(); if(str.indexOf(':') >= 0) return parseT(str); const m = parseFloat(str.replace(',', '.')); return isNaN(m) ? 0 : Math.round(m * 60); };
+const toMin = s => s ? String(Math.floor(s / 60)) : '';
 const parseT = str => { if(!str) return 0; const p = str.trim().split(':').map(Number); if(p.some(isNaN)) return 0; return p.reduce((a,v)=>a*60+v,0); };
 const smallImg = url => url ? url.replace(/\._V1_.*\.jpg$/, '._V1_QL75_UX380_.jpg') : '';
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2200); }
@@ -406,7 +409,7 @@ async function openPlayer(it, isNew){
 }
 
 function loadMovie(){
-  $('#pSub').textContent = cur.time ? `Left off at ${fmtT(cur.time)}. Skip ahead to there in the player.` : 'Movie';
+  $('#pSub').textContent = cur.time ? `Left off at minute ${toMin(cur.time)} (${fmtT(cur.time)}). Skip ahead to there in the player.` : 'Movie';
   setFrame(`${EMBED}/movie/${cur.id}`);
 }
 function loadEpisode(){
@@ -419,12 +422,12 @@ function setFrame(src){
 
 function buildMovieControls(){
   $('#pCtl').innerHTML = `
-    <span class="hint">Stopped at</span>
-    <input id="tIn" placeholder="1:02:30" value="${cur.time ? fmtT(cur.time) : ''}">
+    <span class="hint">Stopped at minute</span>
+    <input id="tIn" data-ok readonly inputmode="numeric" enterkeyhint="done" placeholder="e.g. 72" value="${toMin(cur.time)}">
     <button class="btn" id="tSave">Save spot</button>
     <button class="btn ok" id="done">Finished ✓</button>`;
-  $('#tSave').onclick = () => { cur.time = parseT($('#tIn').value); upsert(); toast(cur.time ? `Saved: ${fmtT(cur.time)}` : 'Cleared'); };
-  $('#tIn').onkeydown = e => { if(e.key==='Enter') $('#tSave').click(); };
+  $('#tSave').onclick = () => { cur.time = parseMin($('#tIn').value); upsert(); toast(cur.time ? `Saved: minute ${toMin(cur.time)}` : 'Cleared'); };
+  $('#tIn').onkeydown = e => { if(e.key==='Enter' && !$('#tIn').readOnly){ $('#tSave').click(); $('#tIn').blur(); } };
   $('#done').onclick = () => { cur.status='watched'; cur.time=0; upsert(); toast('Moved to Watched'); closePlayer(); };
 }
 
@@ -519,6 +522,30 @@ window.addEventListener('popstate', () => {
 document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement && isFull() && SHELL !== 'android') exitFull(); });
 $('#fullP').onclick = enterFull;
 
+/* Text boxes and the remote: arrows can land on a box without the on-screen keyboard
+   popping up (it's read-only until you press OK). OK, a click or a tap starts typing;
+   leaving the box makes it read-only again. Boxes opt in with data-ok. */
+function startTyping(el){
+  el.readOnly = false;
+  el.blur(); el.focus(); // re-focus so the keyboard notices it's editable now
+  try { const n = el.value.length; el.setSelectionRange(n, n); } catch(_e){}
+  if(window.JigraTVAndroid && JigraTVAndroid.showKeyboard) JigraTVAndroid.showKeyboard();
+}
+document.addEventListener('pointerdown', e => {
+  const el = e.target;
+  if(el && el.tagName === 'INPUT' && el.hasAttribute('data-ok') && el.readOnly) el.readOnly = false; // mouse / touch: type straight away
+}, true);
+document.addEventListener('focusout', e => {
+  const el = e.target;
+  if(el && el.tagName === 'INPUT' && el.hasAttribute('data-ok')) setTimeout(() => { if(document.activeElement !== el) el.readOnly = true; }, 0);
+}, true);
+document.addEventListener('keydown', e => {
+  const el = document.activeElement;
+  if(e.key === 'Enter' && el && el.tagName === 'INPUT' && el.hasAttribute('data-ok') && el.readOnly){
+    e.preventDefault(); e.stopImmediatePropagation(); startTyping(el);
+  }
+}, true);
+
 /* Remote Back button (called by the Android app). Returns true if it closed something. */
 window.jigraBack = function(){
   const box = $('#confirmBox');
@@ -580,7 +607,7 @@ window.addEventListener('message', ev => {
     cur.time = t; if(isFinite(dur) && dur>0) cur.duration = dur;
     if(now - (cur._lastSave||0) > 5000){
       cur._lastSave = now; upsert();
-      const tIn = $('#tIn'); if(tIn && document.activeElement !== tIn) tIn.value = fmtT(t);
+      const tIn = $('#tIn'); if(tIn && document.activeElement !== tIn) tIn.value = toMin(t);
     }
     if(cur.duration && t/cur.duration > 0.95 && cur.status !== 'watched'){
       cur.status = 'watched'; cur.time = 0; upsert(); toast('Finished. Moved to Watched.');

@@ -205,6 +205,16 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun platform(): String = "android"
 
+        /** The page asks for the on-screen keyboard after OK on a text box. */
+        @JavascriptInterface
+        fun showKeyboard() {
+            runOnUiThread {
+                webView.requestFocus()
+                val imm = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                imm.showSoftInput(webView, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+            }
+        }
+
         /** Strong blocking = in-player ad shield + blocking ad frames' navigation. */
         @JavascriptInterface
         fun adShield(): Boolean = strongBlocking
