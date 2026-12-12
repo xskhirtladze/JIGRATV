@@ -508,6 +508,16 @@ window.addEventListener('popstate', () => {
 document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement && isFull() && SHELL !== 'android') exitFull(); });
 $('#fullP').onclick = enterFull;
 
+/* Remote Back button (called by the Android app). Returns true if it closed something. */
+window.jigraBack = function(){
+  const box = $('#confirmBox');
+  if(box){ box.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true})); return true; }
+  if(cur && isFull()){ exitFull(); return true; }
+  if(cur){ closePlayer(); return true; }
+  if(resEl.classList.contains('open')){ closeResults(); qEl.blur(); return true; }
+  return false;
+};
+
 /* Android: switch the in-player ad shield off when it gets in the player's way
    (e.g. a server or subtitle button not responding). Reloads the player. */
 const AND = window.JigraTVAndroid;

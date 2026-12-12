@@ -183,7 +183,12 @@ class MainActivity : Activity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
             if (customView != null) { chromeClient.onHideCustomView(); return true }
-            if (webView.canGoBack()) { webView.goBack(); return true }
+            // Let the page step back first (menu -> full screen -> player -> search results).
+            // Only when it has nothing left to close does Back leave the app.
+            webView.evaluateJavascript("(window.jigraBack && window.jigraBack()) ? 'y' : 'n'") { result ->
+                if (result == null || !result.contains("y")) finish()
+            }
+            return true
         }
         return super.onKeyDown(keyCode, event)
     }
