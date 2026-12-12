@@ -66,7 +66,14 @@
   .res{outline:none}
   .res:focus{background:rgba(229,164,59,.22);box-shadow:inset 4px 0 0 var(--accent)}
   .res:focus .t{color:var(--accent2)}
-  button:focus{outline:3px solid var(--accent);outline-offset:2px}
+  button:focus,select:focus,input:focus{outline:3px solid var(--accent);outline-offset:2px}
+  /* air-mouse: hovering looks like being selected */
+  .btn:hover,.tab:hover,.iconbtn:hover,select:hover{border-color:var(--accent);color:var(--text)}
+  .tab:focus{background:var(--panel);color:var(--text)}
+  /* bigger targets in the player bar for a remote */
+  .ptop .btn,.ptop select,.pctl input{min-height:40px;font-size:15px}
+  .ptop .back{min-width:44px;min-height:40px}
+  .frame iframe:focus{outline:3px solid var(--accent);outline-offset:-3px}
   #confirmBox{position:fixed;top:0;right:0;bottom:0;left:0;z-index:200;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center}
   #confirmBox .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;max-width:420px;text-align:center}
   #confirmBox .box p{margin:0 0 18px;font-size:16px}
@@ -372,11 +379,13 @@ function upsert(){
 
 async function openPlayer(it, isNew){
   cur = JSON.parse(JSON.stringify(it));
+  lastOpenedId = cur.id;
   pendingNew = !!isNew;
   if(cur.status === 'watched' && cur.type === 'movie'){ cur.time = 0; }
   if(!$('#player').classList.contains('open')) pushEntry();
   $('#player').classList.add('open');
   document.body.style.overflow = 'hidden';
+  setTimeout(() => { if(cur && !isFull()) $('#fullP').focus(); }, 50); // remote: OK now = full screen
   if(!SHELL) window.onbeforeunload = blockRedirect; // in a plain browser: stop the player hijacking this tab (the apps block it outright)
   $('#pTitle').textContent = cur.title + (cur.year ? ` (${cur.year})` : '');
   if(cur.type === 'tv'){
@@ -489,12 +498,14 @@ function enterFull(){
   if(isFull()) return;
   $('#player').classList.add('full');
   pushEntry();
+  const f = $('#frame iframe'); if(f) setTimeout(() => { try { f.focus(); } catch(_e){} }, 50); // remote keys now go to the video
   const de = document.documentElement;
   if(SHELL !== 'android' && de.requestFullscreen) de.requestFullscreen().catch(() => {});
 }
 function exitFull(fromHistory){
   if(!isFull()) return;
   $('#player').classList.remove('full');
+  setTimeout(() => $('#fullP').focus(), 50);
   if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
   if(!fromHistory && pushed > 0){ pushed--; ignorePop++; history.back(); }
 }
@@ -513,6 +524,7 @@ window.jigraBack = function(){
   const box = $('#confirmBox');
   if(box){ box.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true})); return true; }
   if(cur && isFull()){ exitFull(); return true; }
+  if(cur && document.activeElement && document.activeElement.tagName === 'IFRAME'){ $('#fullP').focus(); return true; } // out of the video, back to the buttons
   if(cur){ closePlayer(); return true; }
   if(resEl.classList.contains('open')){ closeResults(); qEl.blur(); return true; }
   return false;
@@ -542,7 +554,11 @@ function closePlayer(fromHistory){
   $('#frame').innerHTML = '';
   document.body.style.overflow = '';
   cur = null; render();
+  // remote: land back on the poster you were watching
+  const back = lastOpenedId && document.querySelector(`.card[data-id="${lastOpenedId}"]`);
+  if(back) focusEl(back);
 }
+let lastOpenedId = null;
 $('#closeP').onclick = () => closePlayer();
 document.addEventListener('keydown', e => { if(e.key==='Escape' && cur && document.activeElement.tagName!=='INPUT'){ if(isFull()) exitFull(); else closePlayer(); } });
 
@@ -659,7 +675,7 @@ function visible(el){
 }
 function navCandidates(){
   const scope = $('#confirmBox') || (cur ? $('#player') : document);
-  const sel = cur ? 'button,input,select' : 'button,input,.card,.res';
+  const sel = cur ? 'button,input,select,.frame iframe' : 'button,input,.card,.res,.tab';
   return Array.prototype.filter.call(scope.querySelectorAll(sel), el => !el.disabled && !el.classList.contains('rm') && el.tabIndex !== -2 && visible(el) && (cur || !el.closest('.player')) && (!el.closest('.results') || resEl.classList.contains('open')));
 }
 function moveFocus(dir){
@@ -714,7 +730,7 @@ document.addEventListener('keydown', e => {
       if(first){ qEl.blur(); focusEl(first); e.preventDefault(); e.stopPropagation(); }
       return;
     }
-    if(k === 'ArrowLeft' || k === 'ArrowRight' || a.tagName === 'SELECT') return;
+    if(a.tagName === 'INPUT' && (k === 'ArrowLeft' || k === 'ArrowRight')) return; // move the text cursor
   }
   if(a && a.classList.contains('res')){
     const items = resEl.querySelectorAll('.res'), i = +a.dataset.i;
