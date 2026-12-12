@@ -201,9 +201,11 @@ function render(){
   }
   $('#list').innerHTML = `<div class="grid">${list.map(card).join('')}</div>`;
   $('#list').querySelectorAll('.card').forEach(el => {
+    // Any press on a poster (remote OK, air-mouse click, tap) shows the menu;
+    // "Open" is selected, so pressing OK twice starts it.
     el.onclick = e => {
       if(e.target.closest('.rm')) return;
-      openPlayer(lib[el.dataset.id]);
+      cardMenu(el);
     };
     el.querySelector('.rm').onclick = () => {
       const it = lib[el.dataset.id];
@@ -618,7 +620,7 @@ function askConfirm(text, yesLabel){
   return askChoice(text, [{label:'Keep', value:false}, {label:yesLabel || 'OK', value:true, cls:'primary'}]).then(v => v === true);
 }
 
-// Hold OK on a card: Open / Move to Watched (or Continue) / Remove
+// Card menu: Open / Move to Watched (or Continue) / Remove
 function cardMenu(el){
   const it = lib[el.dataset.id]; if(!it) return;
   const toWatched = it.status !== 'watched';
@@ -688,11 +690,10 @@ document.addEventListener('keydown', e => {
   const a = document.activeElement, k = e.key;
   // OK on a search result opens it
   if(k === 'Enter' && a && a.classList.contains('res')){ a.click(); e.preventDefault(); return; }
-  // OK on a card: short press opens it, holding OK for a second opens a menu
+  // OK on a card shows its menu (Open / Move / Remove)
   if(k === 'Enter' && a && a.classList.contains('card')){
     e.preventDefault();
-    if(!e.repeat){ okHold = {el:a, t:Date.now(), done:false}; return; }
-    if(okHold && okHold.el === a && !okHold.done && Date.now() - okHold.t > 800){ okHold.done = true; cardMenu(a); }
+    if(!e.repeat) cardMenu(a);
     return;
   }
   if(k !== 'ArrowUp' && k !== 'ArrowDown' && k !== 'ArrowLeft' && k !== 'ArrowRight') return;
@@ -712,12 +713,6 @@ document.addEventListener('keydown', e => {
     e.preventDefault(); e.stopPropagation(); return;
   }
   if(moveFocus(k)) e.preventDefault();
-}, true);
-let okHold = null;
-document.addEventListener('keyup', e => {
-  if(e.key !== 'Enter' || !okHold) return;
-  const h = okHold; okHold = null;
-  if(!h.done && document.activeElement === h.el){ e.preventDefault(); h.el.click(); }
 }, true);
 
 render();
