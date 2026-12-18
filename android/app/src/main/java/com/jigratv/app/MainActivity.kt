@@ -192,6 +192,23 @@ class MainActivity : Activity() {
             if (event.action == KeyEvent.ACTION_UP) tapVideo()
             return true
         }
+        // ...and the arrows move the on-screen pointer instead of changing volume/seek.
+        if (videoFocused && customView == null) {
+            val dir = when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_LEFT -> "-1,0"
+                KeyEvent.KEYCODE_DPAD_RIGHT -> "1,0"
+                KeyEvent.KEYCODE_DPAD_UP -> "0,-1"
+                KeyEvent.KEYCODE_DPAD_DOWN -> "0,1"
+                else -> null
+            }
+            if (dir != null) {
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    val fast = if (event.repeatCount > 2) "true" else "false"
+                    webView.evaluateJavascript("window.jigraPointer && window.jigraPointer($dir,$fast)", null)
+                }
+                return true
+            }
+        }
         return super.dispatchKeyEvent(event)
     }
 
