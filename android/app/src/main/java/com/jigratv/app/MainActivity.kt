@@ -34,6 +34,9 @@ class MainActivity : Activity() {
     private lateinit var chromeClient: WebChromeClient
     private var shieldHandler: ScriptHandler? = null
     @Volatile private var strongBlocking = true
+    @Volatile private var videoFocused = false
+    @Volatile private var videoX = 0f
+    @Volatile private var videoY = 0f
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
 
@@ -180,6 +183,30 @@ class MainActivity : Activity() {
         webView.saveState(outState)
     }
 
+    // While the video frame has focus, OK on the remote becomes a tap in the middle of the
+    // video (the player's play/pause button), since key presses can't reach its buttons.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val ok = event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER ||
+            event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+        if (ok && videoFocused && customView == null) {
+            if (event.action == KeyEvent.ACTION_UP) tapVideo()
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun tapVideo() {
+        val d = resources.displayMetrics.density
+        val x = (videoX * d).coerceIn(1f, (webView.width - 1).toFloat())
+        val y = (videoY * d).coerceIn(1f, (webView.height - 1).toFloat())
+        val t = android.os.SystemClock.uptimeMillis()
+        val down = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x, y, 0)
+        val up = android.view.MotionEvent.obtain(t, t + 60, android.view.MotionEvent.ACTION_UP, x, y, 0)
+        webView.dispatchTouchEvent(down)
+        webView.postDelayed({ webView.dispatchTouchEvent(up); up.recycle() }, 60)
+        down.recycle()
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
             if (customView != null) { chromeClient.onHideCustomView(); return true }
@@ -204,6 +231,12 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun platform(): String = "android"
+
+        /** The page reports whether the video frame has remote focus, and its centre (CSS px). */
+        @JavascriptInterface
+        fun setVideoFocused(on: Boolean, x: Double, y: Double) {
+            videoX = x.toFloat(); videoY = y.toFloat(); videoFocused = on
+        }
 
         /** The page asks for the on-screen keyboard after OK on a text box. */
         @JavascriptInterface

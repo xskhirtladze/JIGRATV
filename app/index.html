@@ -338,6 +338,7 @@ async function search(q, isId){
     // Pick on press for mouse / air-mouse: a normal click lets the still-focused
     // search box pop the on-screen keyboard back up first.
     el.addEventListener('pointerdown', e => {
+      if(e.pointerType === 'touch') return; // phones: a tap opens it (click below), so the list can still scroll
       e.preventDefault(); qEl.blur(); swallowClickUntil = Date.now() + 600; pick(lastResults[+el.dataset.i]);
     });
     el.addEventListener('mousedown', e => e.preventDefault()); // keep focus from bouncing back
@@ -545,6 +546,19 @@ document.addEventListener('keydown', e => {
     e.preventDefault(); e.stopImmediatePropagation(); startTyping(el);
   }
 }, true);
+
+/* Android remote: while the video frame has focus, OK can't reach the player's own
+   buttons (another site's page). Tell the app where the video is, so OK becomes a tap
+   in its middle, which hits the play/pause button. */
+if(window.JigraTVAndroid && JigraTVAndroid.setVideoFocused){
+  let lastV = '';
+  setInterval(() => {
+    const a = document.activeElement, on = !!(cur && a && a.tagName === 'IFRAME');
+    let key = 'off';
+    if(on){ const r = a.getBoundingClientRect(); key = Math.round(r.left + r.width/2) + ',' + Math.round(r.top + r.height/2); }
+    if(key !== lastV){ lastV = key; const xy = on ? key.split(',') : [0,0]; JigraTVAndroid.setVideoFocused(on, +xy[0], +xy[1]); }
+  }, 300);
+}
 
 /* Remote Back button (called by the Android app). Returns true if it closed something. */
 window.jigraBack = function(){
