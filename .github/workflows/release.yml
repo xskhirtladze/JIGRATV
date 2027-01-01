@@ -36,9 +36,8 @@ jobs:
           echo "Version $V, publish=$PUBLISH"
 
   desktop:
-    # Windows and Mac builds are paused while work focuses on Android.
-    # Change `false` to `true` to build them again.
-    if: false
+    # Set to `false` to pause the Windows and Mac builds (e.g. while working on Android only).
+    if: true
     needs: meta
     strategy:
       fail-fast: false

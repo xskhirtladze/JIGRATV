@@ -537,9 +537,16 @@ document.addEventListener('pointerdown', e => {
   const el = e.target;
   if(el && el.tagName === 'INPUT' && el.hasAttribute('data-ok') && el.readOnly) el.readOnly = false; // mouse / touch: type straight away
 }, true);
+// Only the TV app needs this; on computers and in browsers the boxes work normally.
+const OK_TO_TYPE = SHELL === 'android';
+if(!OK_TO_TYPE) document.querySelectorAll('input[data-ok]').forEach(el => { el.readOnly = false; });
+document.addEventListener('focusin', e => {
+  const el = e.target;
+  if(!OK_TO_TYPE && el && el.tagName === 'INPUT' && el.hasAttribute('data-ok')) el.readOnly = false;
+}, true);
 document.addEventListener('focusout', e => {
   const el = e.target;
-  if(el && el.tagName === 'INPUT' && el.hasAttribute('data-ok')) setTimeout(() => { if(document.activeElement !== el) el.readOnly = true; }, 0);
+  if(OK_TO_TYPE && el && el.tagName === 'INPUT' && el.hasAttribute('data-ok')) setTimeout(() => { if(document.activeElement !== el) el.readOnly = true; }, 0);
 }, true);
 document.addEventListener('keydown', e => {
   const el = document.activeElement;
